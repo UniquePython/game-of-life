@@ -10,7 +10,8 @@
 #define WIDTH 900
 #define HEIGHT 600
 
-#define INTERVAL 0.1f
+#define INITIAL_INTERVAL 0.1f
+#define INTERVAL_STEP 0.05f
 
 #define CELL_SIZE 20
 
@@ -42,6 +43,7 @@ int main(void)
 	InitGrid(&current, &next);
 
 	float timeSinceLast = 0.0f;
+	float interval = INITIAL_INTERVAL;
 	bool paused = false;
 
 	while (!WindowShouldClose())
@@ -52,10 +54,39 @@ int main(void)
 			paused = !paused;
 
 		if (IsKeyPressed(KEY_R))
+		{
 			Reset(current, next);
+			interval = INITIAL_INTERVAL;
+		}
+
+		if (IsKeyPressed(KEY_RIGHT) && interval > INTERVAL_STEP)
+			interval -= INTERVAL_STEP;
+		if (IsKeyPressed(KEY_LEFT))
+			interval += INTERVAL_STEP;
+
+		if (paused)
+		{
+			SetMouseCursor(MOUSE_CURSOR_CROSSHAIR);
+			if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+			{
+				int col = GetMouseX() / CELL_SIZE;
+				int row = GetMouseY() / CELL_SIZE;
+				if (col >= 0 && col < COLS && row >= 0 && row < ROWS)
+					current[row * COLS + col] = true;
+			}
+			if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+			{
+				int col = GetMouseX() / CELL_SIZE;
+				int row = GetMouseY() / CELL_SIZE;
+				if (col >= 0 && col < COLS && row >= 0 && row < ROWS)
+					current[row * COLS + col] = false;
+			}
+		}
+		else
+			SetMouseCursor(MOUSE_CURSOR_NOT_ALLOWED);
 
 		timeSinceLast += GetFrameTime();
-		if (timeSinceLast >= INTERVAL && !paused)
+		if (timeSinceLast >= interval && !paused)
 		{
 			NextGeneration(current, next);
 			bool *temp = current;
@@ -79,7 +110,7 @@ void HandleError(void *ptr, const char *errmsg)
 {
 	if (!ptr)
 	{
-		fprintf(stderr, errmsg);
+		fprintf(stderr, "%s", errmsg);
 		exit(EXIT_FAILURE);
 	}
 	return;
@@ -151,19 +182,28 @@ void Draw(const bool *current)
 
 	ClearBackground(BLACK);
 
-	Color color;
-
 	for (int r = 0; r < ROWS; r++)
 	{
 		for (int c = 0; c < COLS; c++)
 		{
-			int idx = r * COLS + c;
-			color = current[idx] ? GREEN : RED;
-			DrawRectangle(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE, color);
-			DrawRectangleLines(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE, BLACK);
+			if (current[r * COLS + c])
+				DrawRectangle(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE, RAYWHITE);
 		}
 	}
 
+	for (int c = 0; c <= COLS; c++)
+	{
+		int x = c * CELL_SIZE;
+		DrawLine(x, 0, x, HEIGHT, GRAY);
+	}
+
+	for (int r = 0; r <= ROWS; r++)
+	{
+		int y = r * CELL_SIZE;
+		DrawLine(0, y, WIDTH, y, GRAY);
+	}
+
+	DrawFPS(10, 10);
+
 	EndDrawing();
-	return;
 }
